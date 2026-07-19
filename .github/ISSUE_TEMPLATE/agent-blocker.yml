@@ -1,0 +1,74 @@
+name: Agent-raised blocker
+description: For an autonomous agent (coding agent, CI job, bot) to report a blocker, bug, or unexpected failure hit while executing a task.
+title: "[agent] "
+labels:
+  - agent-raised
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue was filed by an autonomous agent, not a human reporting from direct experience.
+        A human should triage before assuming the report is complete or the suggested cause is correct.
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      description: How much did this block the task?
+      options:
+        - Blocks the task entirely
+        - Degrades the task, workaround exists
+        - Non-blocking / informational
+    validations:
+      required: true
+
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: Repo, component, environment, or system this affects (e.g. "arc-runners scale set, build ns" or "wan-images.yml, mesh-node job")
+      placeholder: repo/component/environment
+    validations:
+      required: true
+
+  - type: textarea
+    id: goal
+    attributes:
+      label: What the agent was trying to do
+      description: The task or command in progress when the issue occurred
+    validations:
+      required: true
+
+  - type: textarea
+    id: observed
+    attributes:
+      label: What happened
+      description: Observed behavior, error message, or failure — as specific as possible
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Logs, run URLs, command output, stack traces. Paste raw text — it renders in a code block.
+      render: shell
+
+  - type: textarea
+    id: suspected-cause
+    attributes:
+      label: Suspected cause (optional)
+      description: The agent's best guess, clearly marked as a guess if unverified
+
+  - type: textarea
+    id: attempted
+    attributes:
+      label: What was already tried (optional)
+      description: Workarounds or fixes attempted before filing this issue, and why they didn't resolve it
+
+  - type: input
+    id: agent-ref
+    attributes:
+      label: Agent / run reference (optional)
+      description: Session ID, workflow run URL, or other pointer back to where this was raised
+      placeholder: https://github.com/ankerton/<repo>/actions/runs/<id>
