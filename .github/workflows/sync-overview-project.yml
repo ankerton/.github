@@ -1,0 +1,54 @@
+name: Sync open work to the org overview project
+
+# Sweeps every repository in the ankerton and renovium-green orgs and adds any
+# open issue or pull request that is not already on the overview project.
+# Adding is idempotent, so a missed run simply catches up on the next one.
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: sync-overview-project
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.PROJECT_SYNC_TOKEN }}
+      PROJECT_OWNER: ankerton
+      PROJECT_NUMBER: '3'
+      ORGS: ankerton renovium-green
+    steps:
+      - name: Collect open issues and pull requests
+        run: |
+          set -euo pipefail
+          : > wanted.txt
+          for org in $ORGS; do
+            gh search issues --owner "$org" --state open --limit 1000 --json url --jq '.[].url' >> wanted.txt
+            gh search prs --owner "$org" --state open --limit 1000 --json url --jq '.[].url' >> wanted.txt
+          done
+          sort -u -o wanted.txt wanted.txt
+          echo "open items across the orgs: $(wc -l < wanted.txt)"
+
+      - name: List items already on the project
+        run: |
+          set -euo pipefail
+          gh project item-list "$PROJECT_NUMBER" --owner "$PROJECT_OWNER" --format json --limit 5000 \
+            | jq -r '.items[].content.url // empty' | sort -u > existing.txt
+          echo "items already on the project: $(wc -l < existing.txt)"
+
+      - name: Add the missing ones
+        run: |
+          set -euo pipefail
+          comm -23 wanted.txt existing.txt > missing.txt
+          echo "items to add: $(wc -l < missing.txt)"
+          while read -r url; do
+            [ -n "$url" ] || continue
+            gh project item-add "$PROJECT_NUMBER" --owner "$PROJECT_OWNER" --url "$url" \
+              || echo "::warning::could not add $url"
+          done < missing.txt
